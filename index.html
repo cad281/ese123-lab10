@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Lab 10 Crystal &amp; Clock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column, each lab section = explanation + a live instrument panel (scope screens stay dark like the real DSO-X) */
+:root{
+  --bg:#eceff3; --panel:#ffffff; --ink:#17212b; --muted:#56636f; --line:#d2d8df;
+  --accent:#1d5bb8; --accent-soft:#dfe8f7; --warn:#b4480f; --warn-soft:#fbe9df; --ok:#17803d;
+  --ch1:#a87b00; --ch2:#11804a;
+  --scr:#0a1017; --grid:#26323f; --grid2:#3a4858; --c1s:#f3d417; --c2s:#3ddc6f; --curs:#e8eef5; --hl:rgba(120,180,255,.20); --part:rgba(255,140,60,.22);
+  --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e1319; --panel:#151c24; --ink:#e4e9ee; --muted:#97a3af; --line:#2a343f;
+  --accent:#74a9ff; --accent-soft:#1b2a40; --warn:#ff9a62; --warn-soft:#3a2216; --ok:#4fd27f;
+  --ch1:#f2cf4a; --ch2:#4fdc86; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1319; --panel:#151c24; --ink:#e4e9ee; --muted:#97a3af; --line:#2a343f;
+  --accent:#74a9ff; --accent-soft:#1b2a40; --warn:#ff9a62; --warn-soft:#3a2216; --ok:#4fd27f;
+  --ch1:#f2cf4a; --ch2:#4fdc86; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:920px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);line-height:1.12;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(1.6rem,4vw,2.1rem);font-weight:700}
+h3{font-size:1.25rem;font-weight:600}
+p{margin:0;max-width:68ch}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+header.hero{padding-block:40px 24px;display:grid;gap:14px}
+.hero .lede{font-size:1.1rem;color:var(--muted)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+nav.toc a{font-family:var(--f-mono);font-size:.8rem;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--panel);padding:6px 10px;border-radius:6px}
+nav.toc a:hover,nav.toc a:focus-visible{border-color:var(--accent);color:var(--accent)}
+section.lab{padding-block:40px 8px;border-top:1px solid var(--line);display:grid;gap:18px}
+.steps-tag{font-family:var(--f-mono);font-size:.78rem;color:var(--accent)}
+.stack{display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;min-width:0}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+canvas.scope{width:100%;aspect-ratio:10/8;display:block;border-radius:6px;background:var(--scr)}
+canvas.plot{width:100%;aspect-ratio:16/9;display:block}
+canvas.wide{width:100%;aspect-ratio:3/1;display:block;border-radius:6px;background:var(--scr)}
+.bezel{background:#1c232c;border-radius:10px;padding:10px;display:grid;gap:8px}
+.bezel .strip{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:var(--f-mono);font-size:.78rem;color:#c9d3dd}
+.strip .c1{color:#f3d417}.strip .c2{color:#3ddc6f}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.ctrls label{display:grid;gap:4px;font-size:.8rem;color:var(--muted);font-family:var(--f-mono)}
+select,input[type=number]{font:inherit;font-family:var(--f-mono);font-size:.9rem;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+button{font:inherit;font-size:.88rem;font-family:var(--f-mono);padding:7px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.on{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button.key{background:#2b3440;color:#e7edf3;border-color:#3d4855}
+button.key.auto{background:#3b6fd1;border-color:#3b6fd1}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.readout{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-family:var(--f-mono);font-size:.88rem;font-variant-numeric:tabular-nums}
+.readout dt{color:var(--muted)}.readout dd{margin:0}
+.readout .hot{color:var(--accent);font-weight:600}
+.msg{font-size:.9rem;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
+.msg.warn{background:var(--warn-soft);color:var(--ink);border-left:3px solid var(--warn)}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.why .panel h3{font-size:1.08rem}
+.why .panel p{font-size:.95rem}
+.formula{font-family:var(--f-mono);font-size:1.15rem;padding:10px 14px;background:var(--bg);border-radius:8px;border:1px dashed var(--line);overflow-x:auto}
+.tblwrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+tr.cur td{background:var(--accent-soft)}
+.freqs{display:flex;flex-wrap:wrap;gap:6px}
+.freqs button{padding:5px 9px;font-size:.8rem}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+svg text{font-family:var(--f-mono)}
+.schem .wire{stroke:var(--ink);stroke-width:2;fill:none}
+.schem .lbl{fill:var(--ink);font-size:11px}
+.schem .sub{fill:var(--muted);font-size:10px}
+.schem .p1{fill:var(--ch1);font-size:11px;font-weight:600}
+.schem .p2{fill:var(--ch2);font-size:11px;font-weight:600}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.part{display:grid;gap:4px;justify-items:start;text-align:left;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-family:var(--f-body);font-size:.85rem}
+.part.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.part b{font-family:var(--f-mono);font-size:.8rem}
+.part svg{width:100%;height:40px}
+.detail{display:grid;gap:8px}
+ol.flow{margin:0;padding-left:1.3em;display:grid;gap:6px;max-width:68ch}
+.small{font-size:.86rem;color:var(--muted)}
+.pill{display:inline-block;font-family:var(--f-mono);font-size:.75rem;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+.labnav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-family:var(--f-mono);font-size:.75rem;color:var(--muted)}
+.labnav a{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:3px 10px;background:var(--panel)}
+.labnav a[aria-current]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.fcard h3{font-size:1.05rem}
+.fcard .eq{font-family:var(--f-mono);font-size:1.12rem;padding:8px 10px;background:var(--bg);border-radius:6px;overflow-x:auto;white-space:pre}
+.fcard .when{font-size:.92rem}
+.fcard .vars{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.85rem;margin:0}
+.fcard .vars dt{font-family:var(--f-mono);color:var(--accent)}
+.fcard .vars dd{margin:0;color:var(--muted)}
+.fcard .ex{font-size:.86rem;border-top:1px dashed var(--line);padding-top:8px}
+.fcard .ex b{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-right:6px}
+.stepper{display:flex;flex-wrap:wrap;gap:6px}
+.stepper button{padding:5px 10px;font-size:.8rem}
+.qlist{margin:0;padding-left:1.3em;display:grid;gap:8px;max-width:72ch}
+.qlist li span{color:var(--muted);font-size:.9rem;display:block}
+.psu{background:#1c232c;border-radius:10px;padding:12px;display:grid;gap:8px;color:#d9e2ea;font-family:var(--f-mono)}
+.psu .lcd{background:#0d1a24;border-radius:6px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:baseline}
+.psu .big{font-size:1.7rem;color:#5ee08a;font-variant-numeric:tabular-nums}
+.psu .st{font-size:.8rem;padding:2px 8px;border-radius:4px;background:#26323f}
+.psu .st.cc{background:#c2410c;color:#fff}.psu .st.cv{background:#17803d;color:#fff}.psu .st.off{background:#3a4552;color:#aab}
+.plist{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:pq}
+.plist li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;display:grid;gap:8px;counter-increment:pq}
+.plist .q::before{content:"Q" counter(pq) ". ";font-family:var(--f-mono);color:var(--accent);font-weight:600}
+.plist details summary{cursor:pointer;font-family:var(--f-mono);font-size:.85rem;color:var(--accent)}
+.plist details[open] summary{margin-bottom:6px}
+.plist .ans{font-weight:700}
+.plist .work{font-size:.92rem;color:var(--muted)}
+.seg7{display:flex;gap:6px;background:#0b0f14;border-radius:8px;padding:12px 14px;justify-content:center;align-items:center}
+.seg7 svg{width:56px;height:96px}
+.seg7 .s{fill:#2a1416}.seg7 .s.on{fill:var(--segc,#ff3b3b);filter:drop-shadow(0 0 4px var(--segc,#ff3b3b))}
+.leds{display:flex;gap:10px;justify-content:center;align-items:flex-end;background:#0b0f14;border-radius:8px;padding:12px}
+.leds .led{display:grid;justify-items:center;gap:4px;font-family:var(--f-mono);font-size:.7rem;color:#9aa6b2}
+.leds .led i{width:18px;height:18px;border-radius:50%;background:#3a1212;display:block;transition:background .05s,box-shadow .05s}
+.leds .led.on i{background:#ff4040;box-shadow:0 0 10px 3px rgba(255,64,64,.7)}
+.leds .led.usb.on i{background:#3dff7a;box-shadow:0 0 10px 3px rgba(61,255,122,.6)}
+.bits{display:grid;grid-template-columns:auto repeat(8,1fr);gap:3px;align-items:center;font-family:var(--f-mono);font-size:.75rem}
+.bits .bn{text-align:center;color:var(--muted)}
+.bits button{padding:6px 0;font-size:.85rem;min-width:0}
+.bits button.one{background:var(--accent-soft);border-color:var(--accent)}
+.bits .reg{padding-right:6px;color:var(--ink);font-weight:600}
+pre.code{font-family:var(--f-mono);font-size:.82rem;line-height:1.5;background:#0b1118;color:#d6e2ee;border-radius:8px;padding:12px 14px;overflow-x:auto;margin:0;white-space:pre}
+pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pre.code .hl{background:rgba(255,220,80,.18);display:inline-block;width:100%}
+.tl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(8px,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tl span{height:26px;background:var(--panel)}.tl span.on{background:#e53935}.tl span.now{outline:2px solid var(--accent);outline-offset:-2px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow button.hw{border-radius:50%;width:58px;height:58px;padding:0;font-size:.72rem;background:#20262e;color:#e8eef5;border:2px solid #47515d;box-shadow:0 3px 0 #11161c}
+.btnrow button.hw:active,.btnrow button.hw.down{transform:translateY(2px);box-shadow:0 1px 0 #11161c;border-color:var(--accent)}
+.flowbox{display:grid;gap:6px;font-family:var(--f-mono);font-size:.8rem}
+.flowbox div{padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg)}
+.flowbox div.now{border-color:var(--accent);background:var(--accent-soft)}
+.checklist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.checklist li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.checklist li input{margin-top:5px;accent-color:var(--accent)}
+.checklist li.done{opacity:.6}
+.checklist li b.n{font-family:var(--f-mono);color:var(--accent);min-width:2.6em}
+</style>
+<div class="wrap">
+<!--title: Lab 10 Crystal & Clock-->
+<header class="hero">
+  <div class="eyebrow">ESE 123 · Pre-lab 10 + Laboratory 10 · TA walkthrough for beginners</div>
+  <h1>Crystal oscillator &amp; a real clock</h1>
+  <p class="lede">Last week’s stopwatch was paced by how long the code took, so it drifted. This week you solder a <b>32 768 Hz quartz crystal</b> and use the chip’s <b>real-time counter (RTC)</b> to keep accurate time. You fix the stopwatch, build a 24-hour clock that counts seconds in binary on the LEDs, show it in 12-hour format, and set the time with the buttons.</p>
+  <nav class="labnav" aria-label="All labs"><a href="https://cad281.github.io/ese123-fall2026/">⌂ Home</a><span>ESE 123 labs:</span><a href="https://cad281.github.io/ese123-lab1/">Lab 1</a> <a href="https://cad281.github.io/ese123-lab2/">Lab 2</a> <a href="https://cad281.github.io/ese123-lab3/">Lab 3</a> <a href="https://cad281.github.io/ese123-lab4/">Lab 4</a> <a href="https://cad281.github.io/ese123-lab5/">Lab 5</a> <a href="https://cad281.github.io/ese123-lab6/">Lab 6</a> <a href="https://cad281.github.io/ese123-lab7/">Lab 7</a> <a href="https://cad281.github.io/ese123-lab8/">Lab 8</a> <a href="https://cad281.github.io/ese123-lab9/">Lab 9</a> <a href="https://cad281.github.io/ese123-lab10/" aria-current="page">Lab 10</a> <a href="https://cad281.github.io/ese123-lab11/">Lab 11</a> <a href="https://cad281.github.io/ese123-lab12/">Lab 12</a></nav>
+  <nav class="toc" aria-label="Sections">
+    <a href="#ifelse">1 · Pre-lab: else-if &amp; for</a>
+    <a href="#rtc">2 · Pre-lab: how the RTC counts</a>
+    <a href="#build">3 · Solder the crystal</a>
+    <a href="#better">4 · A better stopwatch</a>
+    <a href="#clock">5 · The clock</a>
+    <a href="#set">6 · Setting the time</a>
+    <a href="#formulas">7 · Formula sheet</a>
+    <a href="#practice">8 · Practice</a>
+    <a href="#report">9 · Report guide</a>
+  </nav>
+</header>
+
+<section class="lab" id="ifelse">
+  <div class="steps-tag">Pre-lab 10 · questions 1–2</div>
+  <h2>1 · else-if ladders and for loops</h2>
+  <p>An <b>else-if ladder</b> checks conditions from top to bottom and runs only the <b>first</b> one that is true. A <b>for loop</b> repeats code a fixed number of times. Move the 24-hour value and watch which branch runs. (This is the same idea as the pre-lab, shown on a different variable so you still write your own answer.)</p>
+  <div class="two">
+    <div class="panel">
+      <label class="small mono" for="hS">24-hour value: <b id="hSv"></b></label>
+      <input type="range" id="hS" min="0" max="23" step="1" value="15">
+      <pre class="code" id="hCode"></pre>
+      <dl class="readout" id="hOut"></dl>
+    </div>
+    <div class="panel">
+      <h3>Anatomy of a for loop</h3>
+      <pre class="code" id="fCode"></pre>
+      <ol class="qlist">
+        <li><b>int i = 1</b>: runs once, before the first pass.</li>
+        <li><b>i &lt; 4</b>: tested <i>before every pass</i>; false → leave the loop.</li>
+        <li><b>i++</b>: runs <i>after every pass</i>.</li>
+      </ol>
+      <div class="msg">i = 1, 2, 3 → three dots → a Morse “S”. Repeating a 2-digit display 60 times takes 60 × 3 ms = 180 ms, so the buttons are checked only ~5.5 times per second: slow enough for a human to let go.</div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="rtc">
+  <div class="steps-tag">Pre-lab 10 · Real-time counter</div>
+  <h2>2 · How the real-time counter keeps time</h2>
+  <p>The crystal vibrates 32 768 times per second. A <b>prescaler</b> divides that down, and a 16-bit counter <b>CNT</b> adds 1 on every divided tick. When CNT equals the period register <b>PER</b>, the next tick resets CNT to 0 and sets the <b>overflow flag</b> (bit 0 of RTC_INTFLAGS). Your code watches that flag.</p>
+  <div class="two">
+    <div class="panel">
+      <svg viewBox="0 0 420 150" class="schem" id="rtcSvg" role="img" aria-label="Crystal to prescaler to CNT counter compared with PER, producing an overflow flag"></svg>
+      <div class="ctrls">
+        <label for="rPre">prescaler<select id="rPre"><option value="1">÷1 (stopwatch)</option><option value="16">÷16 (fast test)</option><option value="32768" selected>÷32768 (clock)</option></select></label>
+        <label for="rPer">RTC_PER<select id="rPer"><option value="327">327 (stopwatch)</option><option value="59" selected>59 (clock)</option><option value="9">9</option></select></label>
+      </div>
+      <label class="small mono" for="rSlow">slow-motion: <b id="rSlowV"></b></label>
+      <input type="range" id="rSlow" min="0" max="1" step="0.01" value="1">
+    </div>
+    <div class="panel">
+      <dl class="readout" id="rOut"></dl>
+      <div class="msg" id="rMsg"></div>
+    </div>
+  </div>
+  <div class="why">
+    <div class="panel"><h3>Why 32 768 Hz?</h3><p>32 768 = 2¹⁵. A divide-by-2 circuit is trivial to build; 15 of them in a row turn 32 768 Hz into exactly <b>1 Hz</b>. That’s why almost every watch uses this crystal.</p></div>
+    <div class="panel"><h3>Why not the built-in oscillator?</h3><p>It’s only trimmed to ±4%. That’s up to <b>58 minutes per day</b> wrong. A quartz crystal is accurate to a few parts per million: a couple of seconds per day at most.</p></div>
+    <div class="panel"><h3>PER counts from 0</h3><p>PER = 59 means 60 states (0…59), so it overflows once a minute at 1 tick/s. PER = 327 means 328 states.</p></div>
+  </div>
+</section>
+
+<section class="lab" id="build">
+  <div class="steps-tag">Handout steps 1–9</div>
+  <h2>3 · Solder the crystal and its two capacitors</h2>
+  <div class="two">
+    <div class="parts" id="parts"></div>
+    <div class="panel detail" id="partDetail"></div>
+  </div>
+  <ol class="checklist">
+    <li><input type="checkbox"><b class="n">1–3</b><span>Insert <b>C4</b> and <b>C5</b> (10 pF ceramic, either way round). Solder and trim.</span></li>
+    <li><input type="checkbox"><b class="n">4</b><span>Crystal: the leads are <b>fragile</b>. Put them in the two holes near the capacitors and bend so the can lies flat on the board. The two leads must <b>not touch</b>; rotate the can if they cross.</span></li>
+    <li><input type="checkbox"><b class="n">5–6</b><span>Use a trimmed capacitor lead as a wire loop over the can through the two support holes; from the solder side pull tight and twist.</span></li>
+    <li><input type="checkbox"><b class="n">7–9</b><span>Check again that the leads don’t touch. Solder the two crystal leads and the twisted loop. Trim.</span></li>
+  </ol>
+</section>
+
+<section class="lab" id="better">
+  <div class="steps-tag">Handout steps 10–16</div>
+  <h2>4 · A better stopwatch: let the crystal set the pace</h2>
+  <p>First make the loop <b>faster</b> than 10 ms (change <code>del_time</code> 2000 → 1500). Then, at the end of each loop, <b>wait</b> for the RTC overflow. With prescaler ÷1 and PER = 327 that’s 328/32768 = <b>10.0098 ms</b> per loop, set by quartz, not by code.</p>
+  <div class="two">
+    <div class="panel">
+      <pre class="code" id="bCode"></pre>
+    </div>
+    <div class="panel">
+      <canvas id="cvLoop" style="width:100%;aspect-ratio:16/8;display:block" aria-label="Timeline of one loop: display work then waiting for the RTC overflow"></canvas>
+      <label class="small mono" for="bWork">code time per loop: <b id="bWorkV"></b></label>
+      <input type="range" id="bWork" min="4" max="14" step="0.1" value="6.5">
+      <dl class="readout" id="bOut"></dl>
+      <div class="msg" id="bMsg"></div>
+    </div>
+  </div>
+  <div class="why">
+    <div class="panel"><h3>Why make it fast first?</h3><p>The wait can only <i>add</i> time. If the code alone took longer than 10 ms, the overflow would already be past and the loop would run slow again.</p></div>
+    <div class="panel"><h3>Don’t touch the crystal!</h3><p>Step 16: your finger adds capacitance and noise to the tiny oscillator circuit, so it miscounts. That’s why the board has no traces running near it.</p></div>
+    <div class="panel"><h3>Clear the flag by writing 1</h3><p>Writing <code>RTC_INTFLAGS = 0b00000001</code> <i>clears</i> the overflow bit. That’s just how this flag works: “write 1 to clear”.</p></div>
+  </div>
+</section>
+
+<section class="lab" id="clock">
+  <div class="steps-tag">Handout steps 17–28</div>
+  <h2>5 · A 24-hour clock that counts seconds in binary</h2>
+  <p>Now prescaler ÷32768 (1 tick per second) and PER = 59 (overflow once a minute). CNT <i>is</i> the seconds, so the LEDs show it in binary with <code>PORTA_OUT = ~RTC_CNT &amp; 0b00111111</code> (inverted because the LEDs are active-low). On every overflow, minutes++. Use the fast test mode to watch a whole day go by.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="seg7" id="cSeg"></div>
+      <div class="leds" id="cLed"></div>
+      <div class="tabs" id="cMode"></div>
+      <div class="ctrls"><label class="small" style="display:flex;gap:6px;align-items:center;font-family:var(--f-body)"><input type="checkbox" id="c12"> 12-hour display (step 23)</label><label class="small" style="display:flex;gap:6px;align-items:center;font-family:var(--f-body)"><input type="checkbox" id="cLz"> hide leading zero (step 25)</label></div>
+      <dl class="readout" id="cOut"></dl>
+    </div>
+    <div class="panel">
+      <pre class="code" id="cCode"></pre>
+      <div class="msg">Step 21: don’t delete the real line. Copy it, change the copy, and comment out the original with <code>//</code> so you can switch back easily.</div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="set">
+  <div class="steps-tag">Handout steps 29–35</div>
+  <h2>6 · Setting the time with UP, DOWN and OK</h2>
+  <p>Before the clock runs, the code stays in a loop: <b>UP</b>/<b>DOWN</b> change the hours (wrapping 23→0 and 0→23), <b>OK</b> moves on. Then it waits for you to <b>release OK</b>, sets the minutes the same way (0–59), and on the final OK clears the seconds with <code>RTC_CNT = 0</code>.</p>
+  <div class="two">
+    <div class="panel">
+      <div class="seg7" id="tSeg"></div>
+      <div class="btnrow" id="tBtns"></div>
+      <div class="msg" id="tMsg"></div>
+    </div>
+    <div class="panel">
+      <div class="flowbox" id="tFlow"></div>
+      <div class="msg warn">Why the “wait for OK release” step? Without it, the OK press that finished the hours is still held when the minutes code starts, so it would skip straight through.</div>
+    </div>
+  </div>
+</section>
+
+<section class="lab" id="formulas">
+  <h2>7 · Formula sheet</h2>
+  <div class="fgrid" id="formulasHost"></div>
+</section>
+
+<section class="lab" id="practice">
+  <h2>8 · Practice questions</h2>
+  <ol class="plist" id="practiceHost"></ol>
+</section>
+
+<section class="lab" id="report">
+  <h2>9 · Report &amp; quiz guide</h2>
+  <div class="why">
+    <div class="panel"><h3>Pre-lab code</h3><p>Q1: an else-if ladder (0 → 12, &gt;12 → subtract 12, else copy). Q2: a for loop around the two-digit display, 60 passes. Q3: the hour-setting loop with wrap-around at both ends.</p></div>
+    <div class="panel"><h3>Accuracy measurement</h3><p>Compare the crystal stopwatch with your phone at 99.99 s. Expect ~0.1 s difference (the 10.0098 ms loop), not seconds.</p></div>
+    <div class="panel"><h3>Check-offs &amp; uploads</h3><p>TA verifies the 12-hour clock and the time setting. Upload neat, commented main functions (print to PDF if too long for one screenshot).</p></div>
+  </div>
+</section>
+
+</div>
+<script>
+(()=>{
+
+const TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>{x=clamp(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+const lerp=(a,b,k)=>a+(b-a)*k;
+
+let P={};
+function refresh(){const cs=getComputedStyle(document.documentElement);
+  ['--scr','--grid','--grid2','--c1s','--c2s','--curs','--hl','--part','--ink','--muted','--line','--accent','--warn','--ch1','--ch2','--panel','--bg','--f-mono'].forEach(k=>P[k.slice(2)]=cs.getPropertyValue(k).trim());}
+refresh();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',refresh);
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+function fmt(v,u,d=3){if(!isFinite(v))return '—';if(v===0)return '0 '+u;const a=Math.abs(v);
+  const pre=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  for(const [m,p] of pre){if(a>=m*0.9995){return Number((v/m).toPrecision(d))+' '+p+u}}
+  return Number((v/1e-12).toPrecision(d))+' p'+u;}
+const steps125=(lo,hi)=>{const r=[];for(let e=-7;e<=1;e++)for(const m of [1,2,5]){const v=m*Math.pow(10,e);if(v>=lo*0.999&&v<=hi*1.001)r.push(+v.toPrecision(3))}return r};
+const TDIV=steps125(1e-5,1), VDIV=steps125(2e-3,5);
+function fillSelect(sel,list,unit,val){sel.innerHTML=list.map(v=>`<option value="${v}">${fmt(v,unit)}/div</option>`).join('');sel.value=String(val)}
+
+function fit(cv){const dpr=window.devicePixelRatio||1;const w=cv.clientWidth,h=cv.clientHeight;
+  const W=Math.round(w*dpr),H=Math.round(h*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,w,h};}
+
+// Generic scope: 10 x 8 divisions, screen time from -pos*tdiv to (10-pos)*tdiv, trigger at t=0
+function drawScope(cv,o){
+  const {ctx,w,h}=fit(cv); if(!w)return;
+  const tdiv=o.tdiv,pos=o.pos??5,tL=-pos*tdiv,span=10*tdiv,dx=w/10,dy=h/8;
+  const X=t=>(t-tL)/span*w, T=x=>tL+x/w*span;
+  ctx.fillStyle=P.scr;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle=P.grid;ctx.lineWidth=1;ctx.setLineDash([1,3]);ctx.beginPath();
+  for(let i=1;i<10;i++){ctx.moveTo(i*dx+.5,0);ctx.lineTo(i*dx+.5,h)}
+  for(let j=1;j<8;j++){ctx.moveTo(0,j*dy+.5);ctx.lineTo(w,j*dy+.5)}
+  ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=P.grid2;ctx.beginPath();ctx.moveTo(0,h/2+.5);ctx.lineTo(w,h/2+.5);ctx.moveTo(w/2+.5,0);ctx.lineTo(w/2+.5,h);
+  for(let i=0;i<50;i++){const x=i*dx/5+.5;ctx.moveTo(x,h/2-3);ctx.lineTo(x,h/2+3)}
+  for(let j=0;j<40;j++){const y=j*dy/5+.5;ctx.moveTo(w/2-3,y);ctx.lineTo(w/2+3,y)}
+  ctx.stroke();
+  // trigger position marker
+  ctx.fillStyle=P.accent;ctx.beginPath();const tx=X(0);ctx.moveTo(tx-5,0);ctx.lineTo(tx+5,0);ctx.lineTo(tx,7);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  const g={ctx,w,h,dx,dy,X,T,tdiv,Y:(v,vdiv,off=0)=>h/2-(v/vdiv)*dy-off*dy};
+  o.under&&o.under(g);
+  const prog=o.progress??1;
+  for(const tr of o.traces){
+    ctx.strokeStyle=tr.color;ctx.lineWidth=tr.width||2;ctx.globalAlpha=tr.alpha??1;
+    ctx.shadowColor=tr.color;ctx.shadowBlur=reduce?0:6;ctx.beginPath();
+    const N=Math.ceil(w*1.5),end=Math.floor(N*prog);
+    for(let i=0;i<=end;i++){const x=i/N*w;const y=g.Y(tr.fn(T(x)),tr.vdiv,tr.off||0);
+      const yc=Math.max(-20,Math.min(h+20,y));i?ctx.lineTo(x,yc):ctx.moveTo(x,yc)}
+    ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+    if(prog<1&&!reduce){const x=end/N*w;ctx.fillStyle=tr.color;ctx.beginPath();ctx.arc(x,g.Y(tr.fn(T(x)),tr.vdiv,tr.off||0),3,0,TAU);ctx.fill()}
+  }
+  o.over&&o.over(g);
+  ctx.restore();
+}
+function hline(g,y,dash,color,label,right){const c=g.ctx;c.strokeStyle=color;c.lineWidth=1.3;c.setLineDash(dash);c.beginPath();c.moveTo(0,y);c.lineTo(g.w,y);c.stroke();c.setLineDash([]);
+  if(label){c.font=`11px ${P['f-mono']}`;c.fillStyle=color;c.textAlign=right?'right':'left';c.fillText(label,right?g.w-6:6,y-5)}}
+function vline(g,x,dash,color,label){const c=g.ctx;c.strokeStyle=color;c.lineWidth=1.3;c.setLineDash(dash);c.beginPath();c.moveTo(x,0);c.lineTo(x,g.h);c.stroke();c.setLineDash([]);
+  if(label){c.font=`11px ${P['f-mono']}`;c.fillStyle=color;c.textAlign='left';c.fillText(label,x+4,g.h-8)}}
+function tag(g,x,y,text,color){const c=g.ctx;c.font=`600 12px ${P['f-mono']}`;const m=c.measureText(text).width;
+  x=Math.max(4,Math.min(g.w-m-12,x));c.fillStyle='rgba(10,16,23,.85)';c.fillRect(x,y-14,m+8,19);c.fillStyle=color;c.textAlign='left';c.fillText(text,x+4,y)}
+
+// visibility-driven animation loop
+const vis=new Map();const io=new IntersectionObserver(es=>es.forEach(e=>vis.set(e.target,e.isIntersecting)),{rootMargin:'100px'});
+const anims=[];function anim(el,fn){io.observe(el);anims.push([el,fn]);vis.set(el,true)}
+let t0=performance.now();
+function loop(now){const t=(now-t0)/1000;for(const [el,fn] of anims){if(vis.get(el))fn(t)}requestAnimationFrame(loop)}
+
+
+window.FORMULAS=[{"name": "Prescaler output", "eq": "f_tick = 32768 Hz / prescale", "when": "Working out how fast RTC_CNT counts.", "ex": "÷32768 → 1 Hz; ÷16 → 2048 Hz; ÷1 → 32768 Hz."}, {"name": "Overflow period", "eq": "T_ovf = (PER + 1) × prescale / 32768", "when": "Choosing PER for a stopwatch or clock. CNT counts 0…PER, so there are PER+1 states.", "ex": "PER 327, ÷1 → 328/32768 = 10.0098 ms. PER 59, ÷32768 → 60 s."}, {"name": "Speed-up factor", "eq": "speed-up = prescale_real / prescale_test", "when": "Testing a clock quickly (step 21).", "ex": "32768/16 = 2048 → 24 h pass in 86400/2048 ≈ 42 s."}, {"name": "Crystal stopwatch error", "eq": "real = counts × T_ovf", "when": "Comparing the stopwatch to your phone.", "ex": "9999 × 10.0098 ms = 100.088 s when it shows 99.99 s (0.1% slow)."}, {"name": "Oscillator drift per day", "eq": "drift = tolerance × 86 400 s", "when": "Explaining why the crystal is needed.", "ex": "±4% → ±3456 s ≈ 58 min/day. ±20 ppm → ±1.7 s/day."}, {"name": "24 → 12 hour", "eq": "0 → 12;  13–23 → h − 12;  1–12 → h", "when": "Showing US-style time (step 23).", "ex": "18 → 6, 0 → 12, 12 → 12."}, {"name": "Seconds in binary on 6 LEDs", "eq": "PORTA_OUT = ~RTC_CNT & 0b00111111", "when": "Lighting a 1 for each set bit with active-low LEDs. 6 bits hold 0–63, enough for 0–59.", "ex": "CNT = 37 = 0b100101 → LEDs for 32, 4 and 1 lit."}];
+window.PRACTICE=[{"q": "With prescaler ÷1, what RTC_PER gives an overflow closest to 5 ms?", "a": "163 (164 states → 5.005 ms)", "work": "5 ms × 32768 Hz = 163.84 ticks. Use 164 states → PER = 163. 164/32768 = 5.005 ms."}, {"q": "Prescaler ÷256 and PER = 127. How often does the RTC overflow?", "a": "1.0 s", "work": "(127+1) × 256 / 32768 = 32768/32768 = 1 s."}, {"q": "A stopwatch loop is paced by a 10.0098 ms overflow. What is the real time when it displays 50.00 s?", "a": "50.05 s", "work": "5000 × 10.0098 ms = 50.049 s."}, {"q": "Your code inside the loop takes 12 ms but the overflow period is 10.0098 ms. Roughly how long is each loop?", "a": "≈ 20 ms", "work": "The first overflow is missed while the code is running; the next one comes at 20.02 ms (if the flag was cleared after it). The stopwatch runs about half speed."}, {"q": "Using a ÷64 test prescaler instead of ÷32768, how much faster does the clock run?", "a": "512×", "work": "32768 / 64 = 512."}, {"q": "RTC_CNT = 45. Which of the six second-LEDs (bit 5 … bit 0) are lit?", "a": "bits 5, 3, 2 and 0", "work": "45 = 32 + 8 + 4 + 1 = 0b101101."}, {"q": "Convert 21 and 0 from 24-hour to 12-hour format.", "a": "9 and 12", "work": "21 > 12 → 21 − 12 = 9. Hour 0 is shown as 12."}, {"q": "How many times should a for loop repeat a 4-digit display (≈6 ms) to get about the same delay as 60 repeats of a 2-digit display?", "a": "30", "work": "60 × 3 ms = 180 ms; 180/6 = 30, as in step 32."}];
+// ---- shared additions for the lab series ----
+const E24=[1.0,1.1,1.2,1.3,1.5,1.6,1.8,2.0,2.2,2.4,2.7,3.0,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1];
+function e24Near(v){const e=Math.floor(Math.log10(v));let best=1e99,bv=v;for(const d of [e-1,e,e+1])for(const m of E24){const c=m*Math.pow(10,d);if(Math.abs(Math.log(c/v))<Math.abs(Math.log(best/v))){best=c;bv=c}}return +bv.toPrecision(3)}
+function logAxes(ctx,w,h,pad,fx,fy,xt,yt,xl,yl){
+  ctx.fillStyle=P.panel;ctx.fillRect(0,0,w,h);ctx.strokeStyle=P.line;ctx.lineWidth=1;ctx.font=`10px ${P['f-mono']}`;ctx.fillStyle=P.muted;
+  ctx.textAlign='center';for(const [v,l] of xt){const x=fx(v);ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.fillText(l,x,h-pad.b+14)}
+  ctx.textAlign='right';for(const [v,l] of yt){const y=fy(v);ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(l,pad.l-5,y+3)}
+  ctx.textAlign='center';ctx.fillText(xl,(pad.l+w-pad.r)/2,h-3);
+  ctx.save();ctx.translate(11,(pad.t+h-pad.b)/2);ctx.rotate(-Math.PI/2);ctx.fillText(yl,0,0);ctx.restore();}
+// General x-y plot. o: {x:[min,max], y:[min,max], logx, xt:[[v,label]], yt, xl, yl, series:[{fn|pts, color, dots, width, dash}], marks:[{x,y,color,label,ring}], hl:[x0,x1]}
+function plot(cv,o){const {ctx,w,h}=fit(cv);if(!w)return null;const pad={l:o.padl||54,r:14,t:12,b:32};
+  const lx=v=>o.logx?Math.log10(v):v;const X0=lx(o.x[0]),X1=lx(o.x[1]);
+  const fx=v=>pad.l+(lx(v)-X0)/(X1-X0)*(w-pad.l-pad.r),fy=v=>pad.t+(1-(v-o.y[0])/(o.y[1]-o.y[0]))*(h-pad.t-pad.b);
+  logAxes(ctx,w,h,pad,fx,fy,o.xt,o.yt,o.xl,o.yl);
+  ctx.save();ctx.beginPath();ctx.rect(pad.l,pad.t,w-pad.l-pad.r,h-pad.t-pad.b);ctx.clip();
+  if(o.hl){ctx.fillStyle=P.hl;ctx.fillRect(fx(o.hl[0]),pad.t,fx(o.hl[1])-fx(o.hl[0]),h-pad.t-pad.b)}
+  for(const s of o.series){ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.width||2.2;ctx.setLineDash(s.dash||[]);
+    let pts=s.pts;if(s.fn){pts=[];for(let i=0;i<=300;i++){const xv=o.logx?Math.pow(10,X0+(X1-X0)*i/300):o.x[0]+(o.x[1]-o.x[0])*i/300;pts.push([xv,s.fn(xv)])}}
+    if(s.line!==false){ctx.beginPath();pts.forEach(([a,b],i)=>{const X=fx(a),Y=fy(b);i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});ctx.stroke()}
+    ctx.setLineDash([]);if(s.dots)for(const [a,b] of pts){ctx.beginPath();ctx.arc(fx(a),fy(b),s.r||3.5,0,TAU);ctx.fill()}}
+  ctx.restore();
+  for(const m of o.marks||[]){const X=fx(m.x),Y=fy(m.y);ctx.strokeStyle=m.color||P.accent;ctx.fillStyle=m.color||P.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X,Y,m.ring?7:4,0,TAU);m.ring?ctx.stroke():ctx.fill();
+    if(m.label){ctx.font=`600 11px ${P['f-mono']}`;const right=X>w*0.65;ctx.textAlign=right?'right':'left';ctx.fillText(m.label,X+(right?-10:10),Math.max(pad.t+12,Y-8))}}
+  return {fx,fy,pad,w,h,ctx};}
+// Formula cards from window.FORMULAS
+function renderFormulas(el,list){el.innerHTML=list.map(f=>`<div class="fcard"><h3>${f.name}</h3><div class="eq">${f.eq}</div><p class="when"><b>Use it when:</b> ${f.when}</p>${f.vars?`<dl class="vars">${f.vars.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`:''}${f.ex?`<p class="ex"><b>Example</b>${f.ex}</p>`:''}</div>`).join('')}
+const fEl=document.getElementById('formulasHost');if(fEl&&window.FORMULAS)renderFormulas(fEl,window.FORMULAS);
+
+const NS='http://www.w3.org/2000/svg';
+const zig=(x,y0,y1)=>{const n=6,h=(y1-y0)/(n+1);let d=`M${x} ${y0} v${h/2}`;for(let i=0;i<n;i++)d+=` l${i%2?-8:8} ${h/2} l${i%2?8:-8} ${h/2}`;return d+` V${y1}`};
+const zigH=(y,x0,x1)=>{const n=6,w=(x1-x0)/(n+1);let d=`M${x0} ${y} h${w/2}`;for(let i=0;i<n;i++)d+=` l${w/2} ${i%2?-7:7} l${w/2} ${i%2?7:-7}`;return d+` H${x1}`};
+const src=(cx,cy,lbl)=>`<circle cx="${cx}" cy="${cy}" r="16" class="wire"/><text x="${cx}" y="${cy-4}" text-anchor="middle" class="lbl">+</text><text x="${cx}" y="${cy+11}" text-anchor="middle" class="lbl">−</text><text x="${cx-22}" y="${cy+4}" text-anchor="end" class="lbl">${lbl}</text>`;
+const meter=(cx,cy,l)=>`<circle cx="${cx}" cy="${cy}" r="15" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/><text x="${cx}" y="${cy+5}" text-anchor="middle" style="fill:var(--accent);font-size:14px;font-weight:600">${l}</text>`;
+// moving dots along SVG paths
+function dotLayer(svg,specs){const g=document.createElementNS(NS,'g');svg.appendChild(g);const ds=[];
+  for(const s of specs){const p=svg.querySelector('#'+s.id);if(!p)continue;const L=p.getTotalLength();const n=Math.max(3,Math.round(L/s.gap||L/20));
+    for(let i=0;i<n;i++){const c=document.createElementNS(NS,'circle');c.setAttribute('r','2.6');c.setAttribute('fill',s.color||'var(--accent)');g.appendChild(c);ds.push({c,p,L,s:i*L/n,spec:s})}}
+  return t=>{for(const d of ds){const sp=d.spec.speed();const pos=((d.s+(reduce?0:t)*sp)%d.L+d.L)%d.L;const pt=d.p.getPointAtLength(pos);d.c.setAttribute('cx',pt.x);d.c.setAttribute('cy',pt.y);d.c.setAttribute('opacity',sp===0?0:0.9)}}}
+
+// resistor & part drawings (BAND index 10 = gold)
+const BAND=['#111','#7a4a1e','#d32f2f','#f57c00','#fdd835','#2e7d32','#1e63d6','#7b3fb5','#8a8a8a','#f4f4f4','#c9a227'];
+const resSVG=b=>`<svg viewBox="0 0 160 40"><line x1="0" y1="20" x2="160" y2="20" stroke="#9aa3ad" stroke-width="3"/><rect x="38" y="8" width="84" height="24" rx="10" fill="${b.length>4?'#9cc3e6':'#d8c49a'}"/>${b.map((c,i)=>`<rect x="${(i===b.length-1?100:50)+(i===b.length-1?6:i*13)}" y="8" width="7" height="24" fill="${BAND[c]}"/>`).join('')}</svg>`;
+function renderPractice(el,list){el.innerHTML=list.map(p=>`<li><div class="q">${p.q}</div><details><summary>Show answer</summary><div class="ans">${p.a}</div><div class="work">${p.work}</div></details></li>`).join('')}
+const pEl=document.getElementById('practiceHost');if(pEl&&window.PRACTICE)renderPractice(pEl,window.PRACTICE);
+
+/* ---- MCU helpers shared by Labs 8–12 ---- */
+const SEG={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg',A:'abcefg',b:'fgcde',C:'afed',c:'ged',d:'bcdeg',E:'afged',F:'afge',h:'fgec',H:'fbgec',L:'fed',n:'ceg',o:'cdeg',P:'abfge',r:'eg',S:'afgcd',t:'fged',U:'bcdef',u:'cde',y:'fgbcd','-':'g',' ':''};
+function seg7Digit(ch,dp){const on=s=>SEG[ch]!=null&&SEG[ch].includes(s)?' on':'';
+  return `<svg viewBox="0 0 56 96" aria-hidden="true"><polygon class="s${on('a')}" points="10,4 44,4 38,10 16,10"/><polygon class="s${on('b')}" points="46,6 46,44 40,40 40,12"/><polygon class="s${on('c')}" points="46,52 46,90 40,84 40,56"/><polygon class="s${on('d')}" points="10,92 44,92 38,86 16,86"/><polygon class="s${on('e')}" points="8,52 8,90 14,84 14,56"/><polygon class="s${on('f')}" points="8,6 8,44 14,40 14,12"/><polygon class="s${on('g')}" points="12,48 16,44 38,44 42,48 38,52 16,52"/><circle class="s${dp?' on':''}" cx="52" cy="90" r="3.5"/></svg>`}
+function seg7(el,chars,dps=[]){el.innerHTML=chars.map((c,i)=>seg7Digit(String(c),dps[i])).join('');el.setAttribute('aria-label','Display shows '+chars.join(''))}
+function leds(el,list){el.innerHTML=list.map(l=>`<div class="led${l.on?' on':''}${l.cls?' '+l.cls:''}"><i></i>${l.name}</div>`).join('')}
+function bitsUI(el,regs,onChange){/* regs:[{name,val}] */
+  const draw=()=>{let h='<span></span>'+[7,6,5,4,3,2,1,0].map(b=>`<span class="bn">${b}</span>`).join('');
+    regs.forEach((r,ri)=>{h+=`<span class="reg">${r.name}</span>`+[7,6,5,4,3,2,1,0].map(b=>{const v=(r.val>>b)&1;return `<button data-r="${ri}" data-b="${b}" class="${v?'one':''}" aria-label="${r.name} bit ${b} = ${v}">${v}</button>`}).join('')});
+    el.innerHTML=h;el.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{const r=regs[+bt.dataset.r];r.val^=1<<+bt.dataset.b;draw();onChange&&onChange()})};
+  draw();return draw}
+const bin8=v=>'0b'+(v&255).toString(2).padStart(8,'0');
+function codeHTML(src,hl=[]){const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  return src.split('\n').map((l,i)=>{let e=esc(l).replace(/(\/\/.*)$/,'<span class="c">$1</span>').replace(/\b(while|if|else|for|do|return|void|int|char|float|unsigned|#define|#include)\b/g,'<span class="k">$1</span>');return hl.includes(i)?`<span class="hl">${e}</span>`:e}).join('\n')}
+function checklist(el){el.querySelectorAll('li').forEach(li=>{const cb=li.querySelector('input');if(cb)cb.onchange=()=>li.classList.toggle('done',cb.checked)})}
+document.querySelectorAll('ol.checklist,ul.checklist').forEach(checklist);
+
+/* ===== Lab 10 ===== */
+/* 1. ladder demo uses a different variable name (not the pre-lab answer verbatim) */
+function hUpd(){const h=+$('#hS').value;$('#hSv').textContent=h;
+  const br=h===0?0:(h>12?1:2);const d=br===0?12:(br===1?h-12:h);
+  $('#hCode').innerHTML=codeHTML(`if (h24 == 0)          // midnight hour
+    hdisp = 12;
+else if (h24 > 12)     // 13..23 → afternoon
+    hdisp = h24 - 12;
+else                   // 1..12 unchanged
+    hdisp = h24;`,[br*2,br*2+1]);
+  $('#hOut').innerHTML=`<dt>branch taken</dt><dd class="hot">${['first if','else if','else'][br]}</dd><dt>12-hour value</dt><dd class="hot">${d} ${h<12?'AM':'PM'}</dd>`}
+$('#hS').oninput=hUpd;hUpd();
+$('#fCode').innerHTML=codeHTML(`for (int i = 1; i < 4; i++)
+{
+    dot ();
+}`);
+
+/* 2. RTC block diagram */
+const RT={cnt:0,acc:0,last:null,flag:0,flagT:0};
+function rSvg(){const s=$('#rtcSvg');s.innerHTML=`<rect x="6" y="50" width="70" height="44" rx="6" fill="none" stroke="var(--ink)"/><text x="41" y="70" text-anchor="middle" class="lbl">crystal</text><text x="41" y="85" text-anchor="middle" class="lbl">32768 Hz</text>
+<line x1="76" y1="72" x2="110" y2="72" stroke="var(--ink)"/><path d="M110 50 L170 60 L170 84 L110 94 Z" fill="none" stroke="var(--ink)"/><text x="140" y="76" text-anchor="middle" class="lbl" id="rPreT">÷</text>
+<line x1="170" y1="72" x2="200" y2="72" stroke="var(--ink)"/><rect x="200" y="46" width="96" height="52" rx="6" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="248" y="64" text-anchor="middle" class="lbl">CNT</text><text x="248" y="88" text-anchor="middle" id="rCntT" style="fill:var(--accent);font:600 18px var(--f-mono)">0</text>
+<text x="248" y="122" text-anchor="middle" class="lbl" id="rPerT">= PER ?</text><line x1="296" y1="72" x2="330" y2="72" stroke="var(--ink)"/><circle cx="356" cy="72" r="24" id="rFlag" fill="var(--panel)" stroke="var(--ink)"/><text x="356" y="68" text-anchor="middle" class="lbl">OVF</text><text x="356" y="84" text-anchor="middle" class="lbl" id="rFlagT">0</text>
+<circle id="rPulse" cx="0" cy="72" r="4" fill="var(--accent)"/>`}
+rSvg();
+function rStatic(){const pre=+$('#rPre').value,per=+$('#rPer').value;const tick=pre/32768,ovf=(per+1)*tick;
+  $('#rPreT').textContent='÷'+pre;$('#rPerT').textContent='= PER ('+per+') ?';
+  $('#rOut').innerHTML=`<dt>tick rate</dt><dd>${fmt(32768/pre,'Hz',5)}</dd><dt>one tick</dt><dd>${fmt(tick,'s',5)}</dd><dt>states 0…PER</dt><dd>${per+1}</dd><dt>overflow every</dt><dd class="hot">${fmt(ovf,'s',6)}</dd>`;
+  const m=pre==1&&per==327?'Stopwatch setting: overflow every 10.0098 ms, one hundredth of a second (very nearly).':pre==32768&&per==59?'Clock setting: CNT counts seconds 0–59, overflow once a minute.':pre==16&&per==59?'Fast test: 2048× faster. A whole day passes in about 42 s.':'Try the handout’s combinations: ÷1 with 327, ÷32768 with 59, ÷16 with 59.';$('#rMsg').innerHTML=m}
+$('#rPre').onchange=()=>{rStatic();RT.cnt=0};$('#rPer').onchange=()=>{rStatic();RT.cnt=0};rStatic();
+anim($('#rtcSvg'),t=>{const dt=RT.last==null?0:Math.min(0.1,t-RT.last);RT.last=t;const pre=+$('#rPre').value,per=+$('#rPer').value;
+  const sl=+$('#rSlow').value;const real=32768/pre;const shown=sl>=0.99?Math.min(real,1):Math.max(0.5,real*Math.pow(10,-(1-sl)*4));
+  $('#rSlowV').textContent=sl>=0.99?'real time (fast ticks shown as 1/s max)':shown.toFixed(1)+' ticks/s';
+  const rate=sl>=0.99?real:shown;RT.acc+=dt*rate;let n=Math.floor(RT.acc);RT.acc-=n;
+  if(n>0){const tot=RT.cnt+n;if(tot>per){RT.flag=1;RT.flagT=t}RT.cnt=tot%(per+1)}
+  $('#rCntT').textContent=RT.cnt;$('#rFlagT').textContent=(t-RT.flagT<0.4)?'1':'0';$('#rFlag').setAttribute('fill',(t-RT.flagT<0.4)?'var(--accent-soft)':'var(--panel)');
+  const ph=reduce?0:(t*Math.min(rate,3))%1;$('#rPulse').setAttribute('cx',76+ph*124)});
+
+/* 3. parts */
+const PARTS=[
+ {id:'X1',svg:'<svg viewBox="0 0 160 40"><rect x="40" y="10" width="90" height="20" rx="10" fill="#c7ccd2"/><line x1="40" y1="16" x2="10" y2="16" stroke="#9aa3ad" stroke-width="2"/><line x1="40" y1="24" x2="10" y2="24" stroke="#9aa3ad" stroke-width="2"/></svg>',name:'32.768 kHz crystal',warn:true,rec:'Small silver cylinder (“can”) with two very thin wire leads.',loc:'X1, next to C4 and C5, near the microcontroller’s TOSC pins (PF0/PF1).',ori:'Either polarity, but lay the can <b>flat</b>, keep the leads from touching, and tie it down with a wire loop.',pur:'Quartz tuning fork that vibrates at 32 768 Hz: the time reference for the RTC.'},
+ {id:'C4, C5',svg:'<svg viewBox="0 0 160 40"><ellipse cx="80" cy="16" rx="14" ry="12" fill="#e0a43b"/><line x1="74" y1="26" x2="74" y2="40" stroke="#9aa3ad" stroke-width="2"/><line x1="86" y1="26" x2="86" y2="40" stroke="#9aa3ad" stroke-width="2"/></svg>',name:'10 pF ceramic capacitors',rec:'Tiny ceramic discs marked 100 (10 × 10⁰ pF).',loc:'C4 and C5 beside the crystal.',ori:'No polarity: either way round.',pur:'Load capacitors: with the crystal they set the exact oscillation frequency.'}];
+function partShow(i){const p=PARTS[i];$('#parts').querySelectorAll('.part').forEach((e,k)=>e.classList.toggle('on',k===i));
+  $('#partDetail').innerHTML=`<h3>${p.name} ${p.warn?'<span class="pill warn">handle with care</span>':'<span class="pill">no polarity</span>'}</h3><p><b>Recognise:</b> ${p.rec}</p><p><b>Location:</b> ${p.loc}</p><p><b>Orientation:</b> ${p.ori}</p><p><b>Purpose:</b> ${p.pur}</p>`}
+$('#parts').innerHTML=PARTS.map((p,i)=>`<button class="part" data-i="${i}">${p.svg}<b>${p.id}</b>${p.name}</button>`).join('');
+$('#parts').querySelectorAll('.part').forEach(b=>b.onclick=()=>partShow(+b.dataset.i));partShow(0);
+
+/* 4. better stopwatch */
+$('#bCode').innerHTML=codeHTML(`setup ();
+while (RTC_STATUS) {}          // wait until the RTC isn't busy
+RTC_CLKSEL = 0b00000010;       // clock source = 32768 Hz crystal
+RTC_PER    = 327;              // count 0..327 = 328 ticks
+RTC_CTRLA  = 0b10000001;       // prescaler ÷1, RTC enabled (use the handout's exact value)
+
+while (1)
+{
+    // ... display hundredths, check buttons, count ...
+
+    while ((RTC_INTFLAGS & 0b00000001) == 0) {}  // wait for overflow
+    RTC_INTFLAGS = 0b00000001;                   // write 1 to clear the flag
+}`,[11,12]);
+function bUpd(){const w=+$('#bWork').value;const T=10.0098;$('#bWorkV').textContent=w.toFixed(1)+' ms';
+  const loop=w<=T?T:Math.ceil(w/T)*T;const shown=99.99,real=9999*loop/1000;
+  $('#bOut').innerHTML=`<dt>loop period</dt><dd class="hot">${loop.toFixed(4)} ms</dd><dt>real time at 99.99</dt><dd>${real.toFixed(2)} s</dd><dt>error</dt><dd>${((real-shown)/shown*100).toFixed(2)}%</dd>`;
+  const m=$('#bMsg');if(w>T){m.className='msg warn';m.innerHTML='The code alone takes longer than 10 ms, so it misses an overflow and the loop takes 20 ms: twice too slow. Make the code faster (smaller del_time).'}else{m.className='msg';m.innerHTML='The code finishes early and then <b>waits</b> for the crystal. The loop is exactly 328/32768 s no matter how long the code took.'}
+  const cv=$('#cvLoop');const {ctx,w:W,h:H}=fit(cv);if(!W)return;ctx.fillStyle=P.panel;ctx.fillRect(0,0,W,H);const span=25,X=v=>10+v/span*(W-20);
+  ctx.font=`11px ${P['f-mono']}`;for(let k=0;k*T<=span;k++){ctx.strokeStyle=P.accent;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(X(k*T),8);ctx.lineTo(X(k*T),H-24);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=P.accent;ctx.fillText('OVF',X(k*T)+2,18)}
+  let t0=0;while(t0<span){ctx.fillStyle=P.ch2;ctx.fillRect(X(t0),H*0.4,X(t0+w)-X(t0),H*0.22);const nxt=w<=T?t0+T:t0+Math.ceil(w/T)*T;ctx.fillStyle=P.muted;ctx.globalAlpha=.35;ctx.fillRect(X(t0+w),H*0.4,Math.max(0,X(Math.min(nxt,span))-X(t0+w)),H*0.22);ctx.globalAlpha=1;t0=nxt}
+  ctx.fillStyle=P.ink;ctx.fillText('green = your code   grey = waiting for overflow',10,H-8);ctx.textAlign='right';ctx.fillText(span+' ms',W-10,H-8);ctx.textAlign='left'}
+$('#bWork').oninput=bUpd;bUpd();addEventListener('resize',bUpd);
+
+/* 5. clock */
+const CK={mode:0,sec:0,min:37,hr:15,acc:0,last:null};const MODES=[['real (÷32768)',1],['fast test (÷16)',2048]];
+$('#cMode').innerHTML=MODES.map((m,i)=>`<button data-i="${i}">${m[0]}</button>`).join('');$('#cMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{CK.mode=+b.dataset.i;cCode()});
+function cCode(){$('#cMode').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===CK.mode));
+  $('#cCode').innerHTML=codeHTML(`RTC_PER = 59;                  // 60 seconds per overflow
+${CK.mode?'//RTC_CTRLA = 0b11111001;     // ÷32768 (real time)\nRTC_CTRLA = 0b10100001;        // ÷16: 2048x faster for testing':'RTC_CTRLA = 0b11111001;        // ÷32768: 1 tick = 1 s\n//RTC_CTRLA = 0b10100001;     // ÷16 fast test'}
+while (1)
+{
+    display_digit (hr/10, 1);  display_digit (hr%10, 2);
+    display_digit (min/10, 3); display_digit (min%10, 4);
+    PORTA_OUT = ~RTC_CNT & 0b00111111;   // seconds in binary (LEDs active-low)
+    if (RTC_INTFLAGS & 0b00000001)       // a minute has passed
+    {
+        RTC_INTFLAGS = 0b00000001;
+        min++;
+        if (min == 60) { min = 0; hr++; if (hr == 24) hr = 0; }
+    }
+}`,[CK.mode?2:1])}
+cCode();
+anim($('#cSeg'),t=>{const dt=CK.last==null?0:Math.min(0.1,t-CK.last);CK.last=t;CK.acc+=dt*MODES[CK.mode][1];const n=Math.floor(CK.acc);CK.acc-=n;
+  CK.sec+=n;while(CK.sec>=60){CK.sec-=60;CK.min++;if(CK.min>=60){CK.min=0;CK.hr=(CK.hr+1)%24}}
+  let h=CK.hr;if($('#c12').checked){h=h===0?12:(h>12?h-12:h)}const lz=$('#cLz').checked&&h<10;
+  seg7($('#cSeg'),[lz?' ':Math.trunc(h/10),h%10,Math.trunc(CK.min/10),CK.min%10],[false,true,false,false]);
+  leds($('#cLed'),[5,4,3,2,1,0].map(b=>({name:'2^'+b,on:(CK.sec>>b)&1})));
+  $('#cOut').innerHTML=`<dt>RTC_CNT (seconds)</dt><dd class="hot">${CK.sec} = ${bin8(CK.sec)}</dd><dt>24-hour time</dt><dd>${String(CK.hr).padStart(2,'0')}:${String(CK.min).padStart(2,'0')}:${String(CK.sec).padStart(2,'0')}</dd>`});
+
+/* 6. time setting */
+const TS={st:0,hr:0,min:0};const FL=['set hours: UP +1 (23→0), DOWN −1 (0→23), until OK','wait while OK is still held (show hours)','set minutes: UP/DOWN (0–59), until OK','RTC_CNT = 0 (seconds start at 0)','clock runs'];
+function tShow(){$('#tFlow').innerHTML=FL.map((f,i)=>`<div class="${i===TS.st?'now':''}">${f}</div>`).join('');
+  const h=TS.hr,m=TS.min;seg7($('#tSeg'),TS.st===0||TS.st===1?[Math.trunc(h/10),h%10,' ',' ']:[Math.trunc(h/10),h%10,Math.trunc(m/10),m%10],[false,TS.st>=2,false,false]);
+  $('#tMsg').innerHTML=['Press UP/DOWN to choose the hour, OK to accept.','Still holding OK… release it.','Now the minutes. OK when done.','Seconds cleared.','Running! (press any button to start over)'][TS.st]}
+const BNs=['UP','OK','DOWN'];
+$('#tBtns').innerHTML=BNs.map((n,i)=>`<button class="hw" data-b="${i}">${n}</button>`).join('');
+$('#tBtns').querySelectorAll('button').forEach(b=>{const i=+b.dataset.b;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('down');
+    if(TS.st>=3){TS.st=0;TS.hr=0;TS.min=0}
+    else if(TS.st===0){if(i===0)TS.hr=(TS.hr+1)%24;if(i===2)TS.hr=(TS.hr+23)%24;if(i===1)TS.st=1}
+    else if(TS.st===2){if(i===0)TS.min=(TS.min+1)%60;if(i===2)TS.min=(TS.min+59)%60;if(i===1){TS.st=3;setTimeout(()=>{TS.st=4;tShow()},700)}}
+    tShow()});
+  const up=()=>{if(!b.classList.contains('down'))return;b.classList.remove('down');if(i===1&&TS.st===1){TS.st=2;tShow()}};b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up)});
+tShow();
+
+requestAnimationFrame(loop);
+})();
+</script>
+
+</html>
