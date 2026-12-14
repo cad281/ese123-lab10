@@ -2,7 +2,7 @@
 
 **Interactive page:** https://cad281.github.io/ese123-lab10/
 
-All labs: [⌂ Home](https://cad281.github.io/ese123-fall2026/) · [Lab 1: DC Power & Ohm's Law](https://cad281.github.io/ese123-lab1/) · [Lab 2: Digital Multimeter](https://cad281.github.io/ese123-lab2/) · [Lab 3: SPICE & Soldering](https://cad281.github.io/ese123-lab3/) · [Lab 4: Function Generator & Scope](https://cad281.github.io/ese123-lab4/) · [Lab 5: Capacitors & Scope](https://cad281.github.io/ese123-lab5/) · [Lab 6: Operational Amplifiers](https://cad281.github.io/ese123-lab6/) · [Lab 7: Assembly Language & Buzzer](https://cad281.github.io/ese123-lab7/) · [Lab 8: SOS in C](https://cad281.github.io/ese123-lab8/) · [Lab 9: Stopwatch & Timer](https://cad281.github.io/ese123-lab9/) · [Lab 10: Crystal & Clock](https://cad281.github.io/ese123-lab10/) · [Lab 11: ADC & USB Charger](https://cad281.github.io/ese123-lab11/) · [Lab 12: USB-C & Final Assembly](https://cad281.github.io/ese123-lab12/)
+All labs: [⌂ Home](https://cad281.github.io/ese123-fall2026/) · [Lecture notes](https://cad281.github.io/ese123-fall2026/lecture/) · [Lab 1: DC Power & Ohm's Law](https://cad281.github.io/ese123-lab1/) · [Lab 2: Digital Multimeter](https://cad281.github.io/ese123-lab2/) · [Lab 3: SPICE & Soldering](https://cad281.github.io/ese123-lab3/) · [Lab 4: Function Generator & Scope](https://cad281.github.io/ese123-lab4/) · [Lab 5: Capacitors & Scope](https://cad281.github.io/ese123-lab5/) · [Lab 6: Operational Amplifiers](https://cad281.github.io/ese123-lab6/) · [Lab 7: Assembly Language & Buzzer](https://cad281.github.io/ese123-lab7/) · [Lab 8: SOS in C](https://cad281.github.io/ese123-lab8/) · [Lab 9: Stopwatch & Timer](https://cad281.github.io/ese123-lab9/) · [Lab 10: Crystal & Clock](https://cad281.github.io/ese123-lab10/) · [Lab 11: ADC & USB Charger](https://cad281.github.io/ese123-lab11/) · [Lab 12: USB-C & Final Assembly](https://cad281.github.io/ese123-lab12/)
 
 A TA-written guide for ESE 123 students: **what** you do in Pre-lab 10 and Lab 10, **why** it works, and **how** to do it step by step. The interactive page animates the real-time counter (crystal → prescaler → CNT → overflow), shows why the stopwatch loop is now quartz-accurate, runs a clock with binary seconds (real or 2048× fast), and lets you set the time with UP/DOWN/OK.
 
@@ -218,3 +218,76 @@ PORTA_OUT = ~RTC_CNT & 0b00111111
 - **Pre-lab:** three code fragments (12-hour ladder, for loop, hour setting with wrap-around).
 - **Measurements:** crystal stopwatch vs phone at 99.99 s.
 - **Check-offs:** 12-hour clock; time setting. Upload neat, commented code (print to PDF if long).
+
+<!--XQ-START-->
+## Lecture notes & exam practice
+
+Read first (from the [ESE 123 lecture notes](https://cad281.github.io/ese123-fall2026/lecture/)):
+
+- [18. Timing: oscillators, the real-time counter & seconds display](https://cad281.github.io/ese123-fall2026/lecture/#timing): Every clock is an oscillator plus a counter. Our board uses a 32 768 Hz quartz tuning fork and the chip’s real-time counter (RTC): it counts…
+
+### Exam-style questions for Lab 10
+
+**Q1** (Final review Q26). Alien RTC code. How many minutes are there in an alien hour?
+```
+if (RTC_INTFLAGS & 0b00000001)
+{
+    RTC_INTFLAGS = 0b00000001;
+    min++;
+    if (min == 32)
+    {
+        min = 0;
+        hr++;
+        if (hr == 25) { hr = 0; }
+    }
+}
+```
+
+
+<details><summary>Answer</summary>
+
+**32**. min resets at 32, so minutes run 0–31: 32 per hour. Hours run 0–24: 25 per day. Writing 1 to INTFLAGS clears the flag.
+
+</details>
+
+**Q2** (Practice Q12). Select all that are true for a crystal oscillator.It provides a high accuracy frequency referenceIt uses less power than the built-in oscillatorIt oscillates at 32768 Hz because it is easier to make crystals that oscillate at this frequencyIt oscillates at 32768 Hz because it is easier to make circuits that generate one pulse per second
+
+<details><summary>Answer</summary>
+
+**High-accuracy frequency reference ✔ · 32768 Hz makes one pulse per second easy ✔**. 32768 = 2¹⁵, so a 15-bit counter overflows exactly once per second.
+
+</details>
+
+**Q3** (Extra practice · TA-written, exam style). Prescaler ÷1, RTC_PER = 163. Overflow period?
+
+<details><summary>Answer</summary>
+
+**5.0 ms**. 164 / 32 768 = 5.005 ms.
+
+</details>
+
+**Q4** (Extra practice · TA-written, exam style). Prescaler ÷16 instead of ÷32 768: how much faster does the clock run?
+
+<details><summary>Answer</summary>
+
+**2048×**. 32 768 / 16 = 2048.
+
+</details>
+
+**Q5** (Extra practice · TA-written, exam style). RTC_CNT = 37. Which LED bits are lit (bit 5…0)?
+
+<details><summary>Answer</summary>
+
+**5, 2, 0**. 37 = 32 + 4 + 1 = 0b100101.
+
+</details>
+
+**Q6** (Extra practice · TA-written, exam style). Convert 17 h to 12-hour format.
+
+<details><summary>Answer</summary>
+
+**5**. 17 − 12 = 5 (PM).
+
+</details>
+
+<!--XQ-END-->

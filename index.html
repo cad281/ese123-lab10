@@ -167,7 +167,7 @@ pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pr
   <div class="eyebrow">ESE 123 · Pre-lab 10 + Laboratory 10 · TA walkthrough for beginners</div>
   <h1>Crystal oscillator &amp; a real clock</h1>
   <p class="lede">Last week’s stopwatch was paced by how long the code took, so it drifted. This week you solder a <b>32 768 Hz quartz crystal</b> and use the chip’s <b>real-time counter (RTC)</b> to keep accurate time. You fix the stopwatch, build a 24-hour clock that counts seconds in binary on the LEDs, show it in 12-hour format, and set the time with the buttons.</p>
-  <nav class="labnav" aria-label="All labs"><a href="https://cad281.github.io/ese123-fall2026/">⌂ Home</a><span>ESE 123 labs:</span><a href="https://cad281.github.io/ese123-lab1/">Lab 1</a> <a href="https://cad281.github.io/ese123-lab2/">Lab 2</a> <a href="https://cad281.github.io/ese123-lab3/">Lab 3</a> <a href="https://cad281.github.io/ese123-lab4/">Lab 4</a> <a href="https://cad281.github.io/ese123-lab5/">Lab 5</a> <a href="https://cad281.github.io/ese123-lab6/">Lab 6</a> <a href="https://cad281.github.io/ese123-lab7/">Lab 7</a> <a href="https://cad281.github.io/ese123-lab8/">Lab 8</a> <a href="https://cad281.github.io/ese123-lab9/">Lab 9</a> <a href="https://cad281.github.io/ese123-lab10/" aria-current="page">Lab 10</a> <a href="https://cad281.github.io/ese123-lab11/">Lab 11</a> <a href="https://cad281.github.io/ese123-lab12/">Lab 12</a></nav>
+  <nav class="labnav" aria-label="All labs"><a href="https://cad281.github.io/ese123-fall2026/">⌂ Home</a><a class="lec" href="https://cad281.github.io/ese123-fall2026/lecture/">Lecture notes</a><span>ESE 123 labs:</span><a href="https://cad281.github.io/ese123-lab1/">Lab 1</a> <a href="https://cad281.github.io/ese123-lab2/">Lab 2</a> <a href="https://cad281.github.io/ese123-lab3/">Lab 3</a> <a href="https://cad281.github.io/ese123-lab4/">Lab 4</a> <a href="https://cad281.github.io/ese123-lab5/">Lab 5</a> <a href="https://cad281.github.io/ese123-lab6/">Lab 6</a> <a href="https://cad281.github.io/ese123-lab7/">Lab 7</a> <a href="https://cad281.github.io/ese123-lab8/">Lab 8</a> <a href="https://cad281.github.io/ese123-lab9/">Lab 9</a> <a href="https://cad281.github.io/ese123-lab10/" aria-current="page">Lab 10</a> <a href="https://cad281.github.io/ese123-lab11/">Lab 11</a> <a href="https://cad281.github.io/ese123-lab12/">Lab 12</a></nav>
   <nav class="toc" aria-label="Sections">
     <a href="#ifelse">1 · Pre-lab: else-if &amp; for</a>
     <a href="#rtc">2 · Pre-lab: how the RTC counts</a>
@@ -175,6 +175,7 @@ pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pr
     <a href="#better">4 · A better stopwatch</a>
     <a href="#clock">5 · The clock</a>
     <a href="#set">6 · Setting the time</a>
+    <a href="#lecture-exam">★ Lecture &amp; exam practice</a>
     <a href="#formulas">7 · Formula sheet</a>
     <a href="#practice">8 · Practice</a>
     <a href="#report">9 · Report guide</a>
@@ -305,6 +306,138 @@ pre.code .c{color:#7f93a8}pre.code .k{color:#ffb86b}pre.code .n{color:#8be9fd}pr
   </div>
 </section>
 
+<!--XQ-START-->
+<section class="lab" id="lecture-exam">
+  <div class="steps-tag">From the lectures &amp; the exams</div>
+  <h2>Lecture notes &amp; exam practice</h2>
+  <p>New to this? Read the lecture below first: each one explains the ideas behind this lab step by step, with the slides from class and a short quiz. Then try the exam-style questions.</p>
+  <div class="leclinks"><a href="https://cad281.github.io/ese123-fall2026/lecture/#timing"><img loading="lazy" src="https://cad281.github.io/ese123-fall2026/lecture/img/image92.jpg" alt=""><b>18. Timing: oscillators, the real-time counter &amp; seconds display</b><span>Every clock is an oscillator plus a counter. Our board uses a 32 768 Hz quartz tuning fork and the chip’s real-time counter (RTC): it counts crystal t…</span><span class="pill">4-question lecture quiz</span></a></div>
+  <p class="small">All lectures: <a href="https://cad281.github.io/ese123-fall2026/lecture/">ESE 123 lecture notes</a></p>
+  <h3>Exam &amp; quiz practice · 6 questions for Lab 10</h3>
+  <p class="small">From the final review, the 2023 practice final, the 35-question practice set and the midterm review. For a number, type it (in the unit shown) and press <b>Check</b> (within 1.5% counts). Otherwise press <b>Show answer</b> and mark yourself. Your progress is saved in this browser.</p>
+  <div class="xq" id="xqLab"></div>
+<style>/* xq: self-check quiz used by the lecture page and the lab "Lecture & exam practice" sections */
+.xq-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--f-mono);font-size:.85rem}
+.xq-bar .xq-meter{flex:1;min-width:140px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.xq-bar .xq-meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+ol.xq-list{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:xq}
+ol.xq-list>li{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:10px;counter-increment:xq}
+ol.xq-list>li.ok{border-left-color:var(--ok)}
+ol.xq-list>li.no{border-left-color:var(--warn)}
+.xq-src{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);letter-spacing:.04em}
+.xq-src::before{content:"Q" counter(xq) " · ";color:var(--accent);font-weight:600}
+.xq-q{max-width:72ch}
+.xq-q pre,.xq-e pre{font-family:var(--f-mono);font-size:.82rem;background:var(--scr);color:#dfe7ef;padding:10px 12px;border-radius:8px;overflow-x:auto;margin:6px 0}
+.xq-q code,.xq-e code{font-family:var(--f-mono);font-size:.88em}
+.xq-q img{max-width:min(100%,420px);border-radius:8px;border:1px solid var(--line);display:block;margin-top:8px;background:#fff}
+.xq-q ul{margin:6px 0 0;padding-left:1.2em}
+.xq-opts{display:grid;gap:6px}
+.xq-opts label{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:var(--bg)}
+.xq-opts label:hover{border-color:var(--accent)}
+.xq-opts label.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--panel))}
+.xq-opts label.wrong{border-color:var(--warn);background:var(--warn-soft)}
+.xq-opts input{margin-top:5px;accent-color:var(--accent)}
+.xq-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.xq-row input[type=text]{font:inherit;font-family:var(--f-mono);font-size:.9rem;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:150px}
+.xq-fb{font-family:var(--f-mono);font-size:.85rem}
+.xq-fb.ok{color:var(--ok)}.xq-fb.no{color:var(--warn)}
+.xq-ans{display:none;gap:6px;padding:10px 12px;border-radius:8px;background:var(--accent-soft)}
+.xq-ans.show{display:grid}
+.xq-ans b.xq-a{font-family:var(--f-mono)}
+.xq-e{font-size:.93rem;white-space:pre-line}
+.xq-self{display:flex;gap:6px;flex-wrap:wrap}
+/* lecture figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.figs figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid}
+.figs figure img{width:100%;height:auto;display:block;cursor:zoom-in;background:#222}
+.figs figcaption{font-size:.86rem;padding:8px 10px;color:var(--muted)}
+.figs.more figure img{aspect-ratio:4/3;object-fit:cover}
+dialog.zoom{border:none;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog.zoom::backdrop{background:rgba(0,0,0,.82)}
+dialog.zoom img{max-width:96vw;max-height:90vh;display:block;border-radius:8px}
+dialog.zoom p{color:#eee;font-size:.9rem;margin:6px 0 0;max-width:none}
+ol.steps{margin:0;padding-left:1.4em;display:grid;gap:8px;max-width:72ch}
+ol.steps li::marker{font-family:var(--f-mono);color:var(--accent);font-weight:600}
+.ex{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;gap:8px}
+.ex h3::before{content:"Worked example · ";color:var(--accent);font-family:var(--f-mono);font-size:.8rem;font-weight:400}
+.ex ol{margin:0;padding-left:1.3em;display:grid;gap:4px;font-family:var(--f-mono);font-size:.9rem}
+.ex .res{font-family:var(--f-mono);font-weight:600;color:var(--accent)}
+.labchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.labchips a{font-family:var(--f-mono);font-size:.78rem;text-decoration:none;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);border:1px solid transparent}
+.labchips a:hover{border-color:var(--accent)}
+details.raw{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:10px 14px}
+details.raw summary{cursor:pointer;font-family:var(--f-mono);font-size:.85rem;color:var(--muted)}
+details.raw .rawtxt{margin-top:10px;font-size:.9rem;display:grid;gap:2px}
+details.raw .rawtxt h4{font-family:var(--f-display);font-size:1.05rem;margin:10px 0 2px}
+details.raw .rawtxt p{max-width:none}
+.tocgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.tocgrid a{display:grid;gap:2px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.tocgrid a:hover{border-color:var(--accent)}
+.tocgrid a small{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+.leclinks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.leclinks a{display:grid;gap:4px;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.leclinks a:hover{border-color:var(--accent)}
+.leclinks a b{font-family:var(--f-display);font-size:1.08rem}
+.leclinks a span{font-size:.88rem;color:var(--muted)}
+.leclinks img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#2a2f36}
+nav.labnav a.lec{font-weight:600}
+</style>
+<script>
+(()=>{/* xq quiz: xqRender(hostEl, items, storageKey). item = {src, q, img?, opts?, multi?, c?, a, e} (HTML allowed) */
+(function(){
+  const store=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')}catch(e){return {}}};
+  const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const num=s=>{const m=String(s).replace(/<[^>]+>/g,'').replace(/,/g,'').match(/^\s*[−-]?\d*\.?\d+(e[−-]?\d+)?(?![0-9A-Za-z.×(])/i);return m?parseFloat(m[0].replace('−','-')):null};
+  const unit=s=>{const t=String(s).replace(/<[^>]+>/g,'').replace(/,/g,'').replace(/^\s*[−-]?\d*\.?\d+(e[−-]?\d+)?\s*/i,'');const u=t.split(/[\s(·,;]/)[0];return u&&u.length<6?u:''};
+  function render(host,items,key){
+    if(!host||!items||!items.length)return;
+    const st=store(key);
+    host.innerHTML=`<div class="xq-bar"><span class="xq-score"></span><span class="xq-meter"><i></i></span><button type="button" class="xq-reset">Start over</button></div><ol class="xq-list"></ol>`;
+    const ol=host.querySelector('ol'),sc=host.querySelector('.xq-score'),bar=host.querySelector('.xq-meter i');
+    const upd=()=>{const ok=Object.values(st).filter(v=>v===1).length;sc.textContent=`${ok} of ${items.length} correct`;bar.style.width=(100*ok/items.length)+'%';save(key,st)};
+    items.forEach((it,i)=>{
+      const id=it.id||String(i);const li=document.createElement('li');
+      const isNum=!it.opts&&num(it.a)!==null&&!it.noinput;
+      li.innerHTML=`<div class="xq-src">${it.src||''}</div><div class="xq-q">${it.q}${it.img?`<img loading="lazy" src="${it.img}" alt="Figure for this question">`:''}</div>`+
+        (it.opts?`<div class="xq-opts">${it.opts.map((o,k)=>`<label><input type="${it.multi?'checkbox':'radio'}" name="xq-${key}-${i}" value="${k}"><span>${o}</span></label>`).join('')}</div>`:'')+
+        `<div class="xq-row">${isNum?`<input type="text" inputmode="decimal" aria-label="Your answer" placeholder="${unit(it.a)?'answer in '+unit(it.a):'your answer'}">`:''}${(it.opts||isNum)?`<button type="button" class="xq-check">Check</button>`:''}<button type="button" class="xq-show">Show answer</button><span class="xq-fb" aria-live="polite"></span></div>`+
+        `<div class="xq-ans"><b class="xq-a">${it.a}</b><div class="xq-e">${it.e||''}</div>${(!it.opts&&!isNum)?`<div class="xq-self"><span class="small">Did you get it?</span><button type="button" data-v="1">Yes, I got it</button><button type="button" data-v="0">Not yet</button></div>`:''}</div>`;
+      ol.appendChild(li);
+      const ans=li.querySelector('.xq-ans'),fb=li.querySelector('.xq-fb');
+      const mark=v=>{st[id]=v;li.classList.toggle('ok',v===1);li.classList.toggle('no',v===0);upd()};
+      if(st[id]===1)li.classList.add('ok');else if(st[id]===0)li.classList.add('no');
+      li.querySelector('.xq-show').onclick=()=>ans.classList.toggle('show');
+      li.querySelectorAll('.xq-self button').forEach(b=>b.onclick=()=>mark(+b.dataset.v));
+      const chk=li.querySelector('.xq-check');
+      if(chk)chk.onclick=()=>{
+        if(it.opts){
+          const sel=[...li.querySelectorAll('input:checked')].map(x=>+x.value).sort().join(',');
+          if(!sel){fb.textContent='Pick an answer first.';fb.className='xq-fb';return}
+          const good=sel===[...it.c].sort().join(',');
+          li.querySelectorAll('.xq-opts label').forEach((l,k)=>{l.classList.toggle('right',it.c.includes(k));l.classList.toggle('wrong',!it.c.includes(k)&&l.querySelector('input').checked)});
+          fb.textContent=good?'✓ Correct':'✗ Not quite: see the green answer'+(it.multi?'s':'');fb.className='xq-fb '+(good?'ok':'no');ans.classList.add('show');mark(good?1:0);
+        }else{
+          const v=num(li.querySelector('input').value),t=num(it.a);
+          if(v===null){fb.textContent='Type a number first.';fb.className='xq-fb';return}
+          const good=Math.abs(v-t)<=Math.max(Math.abs(t)*0.015,1e-9);
+          fb.textContent=good?'✓ Correct':'✗ Not quite';fb.className='xq-fb '+(good?'ok':'no');ans.classList.add('show');mark(good?1:0);
+        }
+      };
+    });
+    host.querySelector('.xq-reset').onclick=()=>{for(const k in st)delete st[k];ol.querySelectorAll('li').forEach(l=>{l.classList.remove('ok','no');l.querySelector('.xq-ans').classList.remove('show');l.querySelector('.xq-fb').textContent='';l.querySelectorAll('input').forEach(x=>{x.checked=false;if(x.type==='text')x.value=''});l.querySelectorAll('label').forEach(x=>x.classList.remove('right','wrong'))});upd()};
+    upd();
+  }
+  window.xqRender=render;
+  /* click-to-zoom for lecture figures */
+  document.addEventListener('click',e=>{const img=e.target.closest('.figs img');if(!img)return;let d=document.querySelector('dialog.zoom');
+    if(!d){d=document.createElement('dialog');d.className='zoom';d.innerHTML='<img alt=""><p></p>';d.onclick=()=>d.close();document.body.appendChild(d)}
+    d.querySelector('img').src=img.src;d.querySelector('img').alt=img.alt;d.querySelector('p').textContent=img.alt;d.showModal()});
+})();
+
+xqRender(document.getElementById('xqLab'),[{"id": "F26", "src": "Final review Q26", "q": "Alien RTC code. How many minutes are there in an alien hour?<pre>if (RTC_INTFLAGS &amp; 0b00000001)\n{\n    RTC_INTFLAGS = 0b00000001;\n    min++;\n    if (min == 32)\n    {\n        min = 0;\n        hr++;\n        if (hr == 25) { hr = 0; }\n    }\n}<\/pre>", "img": null, "a": "32", "e": "min resets at 32, so minutes run 0–31: 32 per hour. Hours run 0–24: 25 per day. Writing 1 to INTFLAGS clears the flag."}, {"id": "P12", "src": "Practice Q12", "q": "Select all that are true for a crystal oscillator.<ul><li>It provides a high accuracy frequency reference<\/li><li>It uses less power than the built-in oscillator<\/li><li>It oscillates at 32768 Hz because it is easier to make crystals that oscillate at this frequency<\/li><li>It oscillates at 32768 Hz because it is easier to make circuits that generate one pulse per second<\/li><\/ul>", "img": null, "a": "High-accuracy frequency reference ✔ · 32768 Hz makes one pulse per second easy ✔", "e": "32768 = 2¹⁵, so a 15-bit counter overflows exactly once per second."}, {"id": "X10-0", "src": "Extra practice · TA-written, exam style", "q": "Prescaler ÷1, RTC_PER = 163. Overflow period?", "opts": ["5.0 ms", "4.97 ms", "10 ms", "163 ms"], "c": [0], "a": "5.0 ms", "e": "164 / 32 768 = 5.005 ms."}, {"id": "X10-1", "src": "Extra practice · TA-written, exam style", "q": "Prescaler ÷16 instead of ÷32 768: how much faster does the clock run?", "opts": ["16×", "2048×", "32 768×", "2×"], "c": [1], "a": "2048×", "e": "32 768 / 16 = 2048."}, {"id": "X10-2", "src": "Extra practice · TA-written, exam style", "q": "RTC_CNT = 37. Which LED bits are lit (bit 5…0)?", "opts": ["5, 2, 0", "5, 4, 1", "3, 2, 0", "5, 3, 1"], "c": [0], "a": "5, 2, 0", "e": "37 = 32 + 4 + 1 = 0b100101."}, {"id": "X10-3", "src": "Extra practice · TA-written, exam style", "q": "Convert 17 h to 12-hour format.", "opts": ["7", "5", "17", "12"], "c": [1], "a": "5", "e": "17 − 12 = 5 (PM)."}],'ese123-lab10-exam');})();
+</script>
+</section>
+<!--XQ-END-->
 <section class="lab" id="formulas">
   <h2>7 · Formula sheet</h2>
   <div class="fgrid" id="formulasHost"></div>
